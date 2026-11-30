@@ -63,5 +63,5 @@ gh release create "$NEW" --title "$NEW" --generate-notes \
   --notes-start-tag "$PREV" --verify-tag --latest
 ```
 
-Report `PREV → NEW+BUILD`, the release URL, and that the apps get it on
-their next `pub get`.
+Report `PREV → NEW+BUILD`, the release URL, and that each app takes it
+through a bump PR that moves its pinned `ref` to the tag's commit.
