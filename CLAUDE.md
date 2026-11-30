@@ -2,9 +2,11 @@
 
 Unpublished shared widget library (`publish_to: none`) consumed by
 chargeplus_customer, chargeplus_partner, and chargeplus_customer_web via
-git URL with NO ref pin — and all three consumers gitignore pubspec.lock.
-Anything merged to `main` silently reaches every app on its next
-`pub get`, with no lockfile diff for reviewers to catch.
+git URL. Each app pins it by full commit SHA (`ref:` in its
+`pubspec.yaml`) and takes a new version only through a bump PR that moves
+that `ref`. The bump PR's diff is one SHA: it pulls in every library
+change since the old pin, and its reviewers see none of them. So the
+review happens here, before merge.
 
 ## Process: pstack
 
@@ -21,9 +23,10 @@ hostnames or customer data, in code, examples or screenshots.
 
 ## Blast-radius rules
 
-- A breaking public-API change is allowed ONLY when the same piece of
-  work updates every consumer app in lockstep — plan the consumer PRs
-  before merging the library change.
+- Breaking public-API changes go lockstep by default: the library PR
+  merges only when matching PRs are ready in all three apps, as #52
+  (material_ui) did. For a change touching very many call sites, Ezra may
+  approve add new → migrate callers → delete old across releases instead.
 - CI (`ci` workflow, VeryGood `flutter_package`) runs on PRs and pushes
   to main/develop: format, analyze, `very_good test` with
   `min_coverage: 20`, semantic PR titles, and a spell check over ALL
@@ -49,5 +52,3 @@ hostnames or customer data, in code, examples or screenshots.
 - Release = pubspec version bump (`X.Y.Z+build`) as commit
   `build: vX.Y.Z` on a `release/X.Y.Z` branch, merged to main+develop,
   bare-semver tag. Cut it with the `cut-release` skill.
-- README's MIT badge is stale — there is no LICENSE file; don't
-  propagate the claim.

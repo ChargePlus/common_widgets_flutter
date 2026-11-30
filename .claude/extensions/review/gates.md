@@ -6,9 +6,10 @@ step.
 
 This library's users are the apps (chargeplus_customer, chargeplus_partner,
 chargeplus_customer_web) and the packages under their `packages/`, which
-pull it by unpinned git URL with gitignored lock files. A widget change
-lands on every screen that renders it, on each app's next `pub get`, with
-no lockfile diff for anyone to notice. So the gates ask three questions of
+pin it by commit SHA in their git dependency. An app takes a release
+through a bump PR whose diff is one SHA, so the widget changes it brings
+land on every screen that renders them with no widget diff for the app's
+reviewers to read. So the gates ask three questions of
 every diff: is the code right, what does every consumer screen look like
 now, and what breaks in the consumers. CI answers what a machine answers
 the same way every time; these gates keep the judgement.
@@ -146,9 +147,10 @@ most severe one:
 Diff the exported surface: `git diff origin/develop...HEAD --
 lib/common_widgets_flutter.dart lib/src/ pubspec.yaml`. Behavior and
 Breaking are hard stops for Ezra (`pstack.md`, hard stop 1). A Breaking
-change ships as add-new, migrate-callers, delete-old across releases
-(`/pstack:principle-migrate-callers-then-delete-legacy-apis`) unless Ezra
-says otherwise.
+change goes lockstep by default: the library PR is merge-ready only with
+matching PRs ready in all three apps, as #52 was. For a change touching
+very many call sites, Ezra may approve add new → migrate callers → delete
+old across releases instead.
 
 ## Consumer impact
 
