@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 /// ambient style leaves unset comes from [TextTheme.bodyMedium].
 /// The ambient alignment, wrapping, overflow, maximum lines, text width
 /// basis, and text height behavior are preserved. An ambient foreground
-/// paint is recoloured to the muted colour and its shader is dropped.
+/// paint is recoloured to the muted colour, and its shader, colour filter
+/// and colour inversion are dropped; a colour set on the label's own style
+/// does not apply under it.
 ///
 /// ```dart
 /// ListTile(
@@ -59,7 +61,9 @@ class _NotAvailableTextStyleState extends State<_NotAvailableTextStyle> {
           ? null
           : (Paint.from(foreground)
               ..color = muted
-              ..shader = null);
+              ..shader = null
+              ..colorFilter = null
+              ..invertColors = false);
     }
 
     return AnimatedDefaultTextStyle(

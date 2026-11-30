@@ -134,6 +134,11 @@ void main() {
       final foreground = Paint()
         ..shader = shader
         ..color = theme.colorScheme.surfaceContainerHighest
+        ..colorFilter = const ColorFilter.mode(
+          Color(0xFFFF0000),
+          BlendMode.srcIn,
+        )
+        ..invertColors = true
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3;
       final tree = MaterialApp(
@@ -153,6 +158,8 @@ void main() {
         isSameColorAs(theme.colorScheme.onSurfaceVariant),
       );
       expect(style.foreground?.shader, isNull);
+      expect(style.foreground?.colorFilter, isNull);
+      expect(style.foreground?.invertColors, isFalse);
       expect(style.foreground?.style, PaintingStyle.stroke);
       expect(style.foreground?.strokeWidth, 3);
       expect(
