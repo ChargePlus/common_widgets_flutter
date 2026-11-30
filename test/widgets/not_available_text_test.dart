@@ -139,6 +139,7 @@ void main() {
           BlendMode.srcIn,
         )
         ..invertColors = true
+        ..blendMode = BlendMode.dst
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3;
       final tree = MaterialApp(
@@ -160,6 +161,7 @@ void main() {
       expect(style.foreground?.shader, isNull);
       expect(style.foreground?.colorFilter, isNull);
       expect(style.foreground?.invertColors, isFalse);
+      expect(style.foreground?.blendMode, BlendMode.srcOver);
       expect(style.foreground?.style, PaintingStyle.stroke);
       expect(style.foreground?.strokeWidth, 3);
       expect(
