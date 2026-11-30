@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 /// or a [ListTile] slot sets from [ThemeData.textTheme], so the placeholder
 /// keeps the theme font and the size of the text around it. Any field the
 /// ambient style leaves unset comes from [TextTheme.bodyMedium].
+/// The ambient alignment, wrapping, overflow, maximum lines, text width
+/// basis, and text height behavior are preserved. An ambient foreground
+/// paint is recoloured to the muted colour and its shader is dropped.
 ///
 /// ```dart
 /// ListTile(
@@ -23,16 +26,54 @@ class NotAvailableText extends StatelessWidget {
   final Widget label;
 
   @override
+  Widget build(BuildContext context) => _NotAvailableTextStyle(label: label);
+}
+
+class _NotAvailableTextStyle extends StatefulWidget {
+  const _NotAvailableTextStyle({required this.label});
+
+  final Widget label;
+
+  @override
+  State<_NotAvailableTextStyle> createState() => _NotAvailableTextStyleState();
+}
+
+class _NotAvailableTextStyleState extends State<_NotAvailableTextStyle> {
+  (Paint, Color)? _foregroundInputs;
+  Paint? _mutedForeground;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ambient = DefaultTextStyle.of(context);
     final style = (theme.textTheme.bodyMedium ?? const TextStyle()).merge(
-      DefaultTextStyle.of(context).style,
+      ambient.style,
     );
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final foreground = style.foreground;
+
+    final foregroundInputs = foreground == null ? null : (foreground, muted);
+    if (foregroundInputs != _foregroundInputs) {
+      _foregroundInputs = foregroundInputs;
+      _mutedForeground = foreground == null
+          ? null
+          : (Paint.from(foreground)
+              ..color = muted
+              ..shader = null);
+    }
 
     return AnimatedDefaultTextStyle(
-      style: style.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      style: foreground == null
+          ? style.copyWith(color: muted)
+          : style.copyWith(foreground: _mutedForeground),
+      textAlign: ambient.textAlign,
+      softWrap: ambient.softWrap,
+      overflow: ambient.overflow,
+      maxLines: ambient.maxLines,
+      textWidthBasis: ambient.textWidthBasis,
+      textHeightBehavior: ambient.textHeightBehavior,
       duration: const Duration(milliseconds: 200),
-      child: label,
+      child: widget.label,
     );
   }
 }

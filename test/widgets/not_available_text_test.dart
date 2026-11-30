@@ -4,11 +4,23 @@ import 'package:material_ui/material_ui.dart';
 
 const _themeFont = 'ThemeFont';
 
-TextStyle _renderedStyle(WidgetTester tester, Finder text) {
-  final richText = tester.widget<RichText>(
+RichText _renderedText(WidgetTester tester, Finder text) {
+  return tester.widget<RichText>(
     find.descendant(of: text, matching: find.byType(RichText)),
   );
-  return richText.text.style!;
+}
+
+TextStyle _renderedStyle(WidgetTester tester, Finder text) =>
+    _renderedText(tester, text).text.style!;
+
+Future<void> _expectTextContrast(WidgetTester tester, Widget tree) async {
+  final semantics = tester.ensureSemantics();
+  try {
+    await tester.pumpWidget(tree);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+  } finally {
+    semantics.dispose();
+  }
 }
 
 void main() {
@@ -56,6 +68,119 @@ void main() {
         expect(actual.height, expected.height);
         expect(actual.color, theme.colorScheme.onSurfaceVariant);
       }
+    });
+
+    testWidgets('keeps the ambient text layout', (tester) async {
+      final theme = ThemeData();
+      const heightBehavior = TextHeightBehavior(
+        applyHeightToFirstAscent: false,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(
+            body: DefaultTextStyle(
+              style: TextStyle(),
+              textAlign: TextAlign.end,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              textWidthBasis: TextWidthBasis.longestLine,
+              textHeightBehavior: heightBehavior,
+              child: NotAvailableText(label: Text('N/A')),
+            ),
+          ),
+        ),
+      );
+
+      final rendered = _renderedText(tester, find.text('N/A'));
+      expect(rendered.textAlign, TextAlign.end);
+      expect(rendered.softWrap, isFalse);
+      expect(rendered.overflow, TextOverflow.ellipsis);
+      expect(rendered.maxLines, 2);
+      expect(rendered.textWidthBasis, TextWidthBasis.longestLine);
+      expect(rendered.textHeightBehavior, heightBehavior);
+      final style = rendered.text.style!;
+      expect(
+        style.foreground?.color ?? style.color,
+        theme.colorScheme.onSurfaceVariant,
+      );
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('meets text contrast in ${brightness.name} theme', (
+        tester,
+      ) async {
+        await _expectTextContrast(
+          tester,
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: const Scaffold(body: NotAvailableText(label: Text('N/A'))),
+          ),
+        );
+      });
+    }
+
+    testWidgets('recolours ambient stroke paint and meets text contrast', (
+      tester,
+    ) async {
+      final theme = ThemeData();
+      final shader = LinearGradient(
+        colors: [
+          theme.colorScheme.surfaceContainerHighest,
+          theme.colorScheme.surface,
+        ],
+      ).createShader(const Rect.fromLTWH(0, 0, 100, 20));
+      final foreground = Paint()
+        ..shader = shader
+        ..color = theme.colorScheme.surfaceContainerHighest
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      final tree = MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: DefaultTextStyle(
+            style: TextStyle(foreground: foreground),
+            child: const NotAvailableText(label: Text('N/A')),
+          ),
+        ),
+      );
+      await tester.pumpWidget(tree);
+
+      final style = _renderedStyle(tester, find.text('N/A'));
+      expect(
+        style.foreground?.color ?? style.color,
+        isSameColorAs(theme.colorScheme.onSurfaceVariant),
+      );
+      expect(style.foreground?.shader, isNull);
+      expect(style.foreground?.style, PaintingStyle.stroke);
+      expect(style.foreground?.strokeWidth, 3);
+      expect(
+        foreground.color,
+        isSameColorAs(theme.colorScheme.surfaceContainerHighest),
+      );
+      expect(foreground.shader, same(shader));
+      await _expectTextContrast(tester, tree);
+    });
+
+    testWidgets('does not animate when the ambient paint is unchanged', (
+      tester,
+    ) async {
+      final foreground = Paint()..color = const Color(0xFFFFFFFF);
+      Widget buildTree(String label) => MaterialApp(
+        home: Scaffold(
+          body: DefaultTextStyle(
+            style: TextStyle(foreground: foreground),
+            child: NotAvailableText(label: Text(label)),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildTree('N/A'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTree('N/A'));
+
+      expect(tester.hasRunningAnimations, isFalse);
     });
 
     testWidgets('falls back to the theme body style outside Material', (
