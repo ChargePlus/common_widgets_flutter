@@ -6,10 +6,10 @@ playbooks, principles and skills in full. This repo adds no process of its
 own, only quality gates on top. A gate never replaces a pstack step, and a
 pstack step never skips a gate. pstack yields only at the hard stops below.
 
-This is the shared widget library of the apps, pulled by unpinned git URL
-(CLAUDE.md). A change that lands on `main` reaches every
-consumer on its next `pub get`, so the gates weigh the consumers as much as
-the code.
+This is the shared widget library of the apps. Each app pins it by commit
+SHA and takes a release through a bump PR whose diff shows only the new
+SHA (CLAUDE.md), so the review happens here and the gates weigh the
+consumers as much as the code.
 
 Ezra's words in chat come first, and grant only what they name. "Keep
 going", "run until done" or "be fully autonomous" is not approval for any
@@ -101,7 +101,7 @@ hard stop.
 
 | Stage | Add-on |
 | --- | --- |
-| Design | For any change to a public symbol or to how a widget looks or behaves, classify it first (`review/gates.md`, API compatibility). A widget takes its colors and text from the consumer's theme (`review/gates.md`, Theming and accessibility). A Breaking change follows `/pstack:principle-migrate-callers-then-delete-legacy-apis`: add the new API beside the old, migrate every consumer, delete the old one in a later release. |
+| Design | For any change to a public symbol or to how a widget looks or behaves, classify it first (`review/gates.md`, API compatibility). A widget takes its colors and text from the consumer's theme (`review/gates.md`, Theming and accessibility). A Breaking change goes lockstep by default: matching PRs ready in all three apps before the library PR is merge-ready (#52). For a change touching very many call sites, Ezra may approve add new → migrate callers → delete old across releases instead. |
 | Build | pstack's code delegate is the `codex` subagent where Codex is available (Codex builds in its own worktree), else Claude. CLAUDE.md binds every delegate. A bug fix proves RED then GREEN on the test that ships. |
 | Before commit | The `deslop` skill: cleanup, then `dart format --line-length 80 --set-exit-if-changed lib test`, `flutter analyze lib test` and `very_good test --coverage --test-randomize-ordering-seed random` (`review/gates.md`, Tests), and `dart run build_runner build -d` with the regenerated `.g.dart` committed when a model changed. A new word in any `.md` goes in `.github/cspell.json`. |
 | Review and verify | The `review-gates` skill: it runs the gates in `review/gates.md` that the diff triggers, in that file's order, and writes the PR body's Review gates section, which CI checks. |
