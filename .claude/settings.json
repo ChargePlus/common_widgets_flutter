@@ -47,5 +47,10 @@
         "ref": "ff6d472ee66dbed566c4500edee460c94fde0a02"
       }
     }
+  },
+  "permissions": {
+    "deny": [
+      "Skill(skill:dart-flutter:flutter-implement-json-serialization)"
+    ]
   }
 }
