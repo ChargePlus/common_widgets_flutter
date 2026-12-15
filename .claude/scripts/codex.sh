@@ -111,7 +111,7 @@ guard_args() { # <dir> [read-only]
   # The guard's own list of key folders (one source), then the repo's extras.
   while IFS= read -r f; do
     [ -e "$f" ] && entries+="\"$f\"=\"deny\","
-  done < <({ [ -f "$src/.claude/hooks/$GUARD" ] && python3 "$src/.claude/hooks/$GUARD" --key-dirs "$main_root"
+  done < <({ [ -f "$src/.claude/hooks/$GUARD" ] && python3 "$src/.claude/hooks/$GUARD" --key-dirs "$dir"
              printf '%s\n' ${DENY_PATHS[@]+"${DENY_PATHS[@]}"}; } 2>/dev/null | sort -u) # a repeated key breaks the TOML
   ARGS+=(-c "permissions.delegate-run.extends=\"$parent\"" -c 'default_permissions="delegate-run"')
   [ -n "$entries" ] && ARGS+=(-c "permissions.delegate-run.filesystem={${entries%,}}")

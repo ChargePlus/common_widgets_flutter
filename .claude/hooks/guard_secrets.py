@@ -19,7 +19,6 @@ key.properties, here or in a sibling checkout. Committed *.example,
 The guard stops accidents, not a determined session.
 """
 
-import glob
 import json
 import os
 import re
@@ -33,9 +32,13 @@ SECRET_EXTS = ("pem", "private", "p12", "jks", "keystore")
 # A path or command word that reaches a secret file. .env.<anything> is
 # secret except the committed .example/.template/.templete/.sample.
 SECRET_PATH = re.compile(
-    r"(?:^|[/\s'\"=])(?:key\.properties"
+    r"(?:^|[/\s'\"=])(?:key\.properties|\.env\*"
     r"|\.env(?!\.(?:example|template|templete|sample)(?=$|[\s'\"`);|&>]))(?:\.[\w.-]+)?"
     r"|[^/\s'\"]*\.(?:" + "|".join(SECRET_EXTS) + r"))(?=$|[\s'\"`);|&>])"
+)
+SKIP_DIRS = {".git", ".dart_tool", "build", "node_modules", ".pub-cache", "Pods"}
+SECRET_FILE = re.compile(
+    r"\.env(?!\.(?:example|template|templete|sample)$)(?:\.[\w.-]+)?|.*\.(?:" + "|".join(SECRET_EXTS) + r")"
 )
 ENV_DUMP = re.compile(r"(?:^|[;&|(`]\s*)(?:printenv|env|set|export\s+-p|declare\s+-x)\s*(?=$|[;&|)`])")
 PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
@@ -64,11 +67,14 @@ def repo_roots(project=None):
 
 def secret_files(root):
     """Paths of the secret files in a checkout root (names only)."""
-    found = set(glob.glob(os.path.join(root, ".env*")))
-    found = {p for p in found if not re.search(r"\.(?:example|template|templete|sample)$", p)}
-    found.add(os.path.join(root, "key.properties"))
-    for ext in SECRET_EXTS:
-        found.update(glob.glob(os.path.join(root, f"*.{ext}")))
+    found = set()
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        if dirpath[len(root):].count(os.sep) >= 4:
+            dirs[:] = []
+        for name in files:
+            if name == "key.properties" or SECRET_FILE.fullmatch(name):
+                found.add(os.path.join(dirpath, name))
     return sorted(found)
 
 
@@ -107,6 +113,7 @@ def check_path(path):
 def check_command(command):
     if SECRET_PATH.search(command):
         block("the command reaches a secret file. Use the committed templates.")
+    check_text_for_secrets(command, "the command")
     if ENV_DUMP.search(command):
         block("dumping the environment prints secrets loaded from .env. Read one named, non-secret variable instead.")
 

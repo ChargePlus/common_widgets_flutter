@@ -59,7 +59,7 @@ class GuardTest(unittest.TestCase):
     def test_blocks_shell_routes_into_secret_files(self):
         for command in [
             "head -5 .env", "cp .env /tmp/x", "ls *.pem", "cat .env.production.local", "cat .env.local",
-            "cat sample.private", "cat android/key.properties", "cat release.jks",
+            "cat sample.private", "ls **/.env*", f"echo {ENV_TOKEN} > notes.txt", "cat android/key.properties", "cat release.jks",
             "printenv", "env | grep KEY", "python3 -c 'print(open(\".env\").read())'",
         ]:
             self.assertEqual(self.tool("Bash", command=command), 2, command)
@@ -95,6 +95,10 @@ class GuardTest(unittest.TestCase):
         for name in (".env", ".env.production.local", "sample.private"):
             self.assertIn(os.path.realpath(os.path.join(self.repo, name)), paths)
         self.assertNotIn(ENV_TOKEN, out)
+        os.makedirs(os.path.join(self.repo, "android", "app"), exist_ok=True)
+        open(os.path.join(self.repo, "android", "key.properties"), "w").close()
+        out = subprocess.run([sys.executable, GUARD, "--key-dirs", self.repo], capture_output=True, text=True).stdout
+        self.assertIn("key.properties", out)
 
     def test_internal_error_fails_closed(self):
         self.assertEqual(self.run_guard({"tool_name": "Bash", "tool_input": None}).returncode, 2)
