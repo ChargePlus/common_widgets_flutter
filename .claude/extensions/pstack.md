@@ -186,7 +186,10 @@ stays on Claude.
 
 - A build needs `.codex/config.toml` on its base branch, and an `ask` with
   no `--in` runs on the main checkout, which needs it too.
-- This repo has no key files, so the sandbox carries no denies of its own.
+- This repo has no key files, so the sandbox carries no denies of its own;
+  `.claude/hooks/guard_secrets.py` (Claude's `.claude/settings.json` and
+  Codex's `.codex/hooks.json`) blocks `.env*`, `*.pem`, `*.private` and
+  signing keys, and each run denies any it finds by path.
   Codex's read-only profile can still read sibling checkouts: a Codex
   consumer sweep briefs it to stay out of their key files.
 - Codex leaves its work uncommitted. Claude reviews, commits and opens the
