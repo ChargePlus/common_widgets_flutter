@@ -4,8 +4,8 @@
 # Claude Code: a value `<model> <effort>` maps to Agent `model` and `effort`. `codex` = spawn subagent_type "codex" (no model); CODEX UNAVAILABLE falls back to opus at the role's effort (medium for code roles, low for swarm workers); a panel seat drops with a note instead. See .claude/extensions/pstack.md "Codex is a subagent".
 # Swarm pacing: before every swarm, pick the workers' vendor by quota pace (pace = weekly % used / % of the week elapsed; above 1.0 means it will not last to the reset).
 #   Codex pace: run `~/.claude/scripts/codex-pace.sh`. Claude pace: `mcp__ccd_session_mgmt__get_usage`, the "Weekly · all models" window (week = 7 days before resetsAt).
-#   The Codex pace needs that script, which lives on the user's machine, not in this repo. Where it is missing, use the Claude pace alone: workers stay on Claude (the swarm workers value) and the halving rule applies when the Claude pace is above 1.0.
-#   Workers go to the vendor with the lower pace: `codex`, or the swarm workers value below. If both are above 1.0, halve the worker count (at least 2) and say so.
+#   The Codex pace needs that script, which lives on the user's machine, not in this repo. Where it is missing, use the Claude pace alone: workers stay on Claude (the swarm workers value) and the Claude pace above 1.0 rule below applies.
+#   Workers go to the vendor with the lower pace: `codex`, or the swarm workers value below. The worker count is capped at 2 either way (see below).
 #   State both paces and the choice in one line before spawning.
 # Swarm size (token saving, Claude and Codex alike): at most 2 workers at once, Claude or Codex. Run small or sequential pieces in the runner instead of spawning, and don't swarm a task that one worker finishes. A third worker only when the user asks.
 # Codex route and pace: the worker count is not halved for Codex workers. If the Claude pace is above 1.0 and Codex is not available (`codex.sh available` exits 3 or 4), drop to 1 worker and say so. State both paces, the route and the choice in one line before spawning.
