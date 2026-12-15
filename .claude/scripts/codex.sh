@@ -373,8 +373,10 @@ $(cat "$brief")"
     index=$(mktemp)
     trap 'rm -f "$index"' EXIT
     cp "$(git -C "$dir" rev-parse --path-format=absolute --git-path index)" "$index"
-    git -C "$dir" ls-files -z --others --exclude-standard |
-      GIT_INDEX_FILE=$index GIT_LITERAL_PATHSPECS=1 git -C "$dir" add --intent-to-add --pathspec-from-file=- --pathspec-file-nul
+    if [ -n "$(git -C "$dir" ls-files --others --exclude-standard | head -1)" ]; then # an empty list makes git add fail
+      git -C "$dir" ls-files -z --others --exclude-standard |
+        GIT_INDEX_FILE=$index GIT_LITERAL_PATHSPECS=1 git -C "$dir" add --intent-to-add --pathspec-from-file=- --pathspec-file-nul
+    fi
     export GIT_INDEX_FILE=$index
     run_codex "$dir" "$log" review "${ARGS[@]}" --base "$base"
     ;;
